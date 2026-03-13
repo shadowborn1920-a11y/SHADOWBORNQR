@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SHADOWBORN — ID System</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Rajdhani:wght@300;400;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet"/>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --bg:#000;--s1:#080808;--s2:#0f0f0f;
+  --b1:#1a1a1a;--b2:#222;--b3:#333;--b4:#444;
+  --w:#f0f0f0;--g:#555;--lg:#888;
+  --red:#cc0000;--gold:#c9a84c;
+}
+body{background:var(--bg);color:var(--w);font-family:'Rajdhani',sans-serif;min-height:100vh;}
+::-webkit-scrollbar{width:3px;}
+::-webkit-scrollbar-track{background:#000;}
+::-webkit-scrollbar-thumb{background:#333;}
+
+/* ══ VIEWS ══ */
+.view{display:none;}
+.view.active{display:block;}
+
+/* ══ PASSWORD ══ */
+#pass-view{display:flex;align-items:center;justify-content:center;min-height:100vh;background:#000;}
+.pass-box{background:#080808;border:1px solid rgba(255,255,255,0.1);padding:44px;width:340px;text-align:center;}
+.pass-skull{font-size:50px;margin-bottom:16px;}
+.pass-title{font-family:'Bebas Neue';font-size:26px;letter-spacing:5px;color:#fff;margin-bottom:4px;}
+.pass-sub{font-size:9px;letter-spacing:3px;color:var(--g);font-family:'Share Tech Mono';margin-bottom:26px;}
+.pass-input{width:100%;background:#000;border:1px solid rgba(255,255,255,0.1);border-bottom:2px solid rgba(255,255,255,0.4);color:#fff;padding:13px 14px;font-family:'Share Tech Mono';font-size:16px;letter-spacing:4px;text-align:center;outline:none;margin-bottom:10px;}
+.pass-err{color:#ff4444;font-size:9px;letter-spacing:2px;font-family:'Share Tech Mono';margin-bottom:10px;display:none;}
+.pass-btn{width:100%;background:#fff;color:#000;font-family:'Rajdhani';font-size:12px;font-weight:700;letter-spacing:3px;text-transform:uppercase;padding:13px;border:none;cursor:pointer;transition:all .2s;}
+.pass-btn:hover{background:#ddd;}
+
+/* ══ DASHBOARD ══ */
+#dash-view{min-height:100vh;background:var(--bg);}
+.dash-nav{
+  background:#050505;border-bottom:1px solid rgba(255,255,255,0.06);
+  padding:0 24px;height:52px;
+  display:flex;align-items:center;justify-content:space-between;
+  position:sticky;top:0;z-index:100;
+}
+.dn-brand{font-family:'Bebas Neue';font-size:18px;letter-spacing:4px;color:#fff;}
+.dn-brand span{color:var(--g);}
+.dn-tabs{display:flex;gap:4px;}
+.dn-tab{font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;padding:6px 14px;background:transparent;color:var(--g);border:1px solid transparent;cursor:pointer;font-family:'Rajdhani';transition:all .2s;}
+.dn-tab:hover{color:#fff;}
+.dn-tab.on{color:#fff;border-color:rgba(255,255,255,0.15);background:rgba(255,255,255,0.04);}
+.dn-right{display:flex;align-items:center;gap:10px;}
+.dn-id{font-family:'Share Tech Mono';font-size:9px;color:var(--g);letter-spacing:2px;}
+.dn-logout{font-size:10px;font-weight:700;letter-spacing:2px;padding:5px 12px;background:transparent;color:var(--g);border:1px solid rgba(255,255,255,0.08);cursor:pointer;font-family:'Rajdhani';transition:all .2s;}
+.dn-logout:hover{color:#fff;border-color:rgba(255,255,255,0.2);}
+
+.dash-body{padding:20px 24px;max-width:1400px;margin:0 auto;}
+.dpg{display:none;}.dpg.active{display:block;}
+
+/* STATS ROW */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:20px;}
+.stat-card{background:#050505;border:1px solid rgba(255,255,255,0.06);padding:14px;position:relative;overflow:hidden;}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:var(--sc,rgba(255,255,255,0.2));}
+.sc-lbl{font-size:8px;font-weight:700;letter-spacing:3px;color:var(--g);text-transform:uppercase;font-family:'Share Tech Mono';margin-bottom:5px;}
+.sc-val{font-family:'Bebas Neue';font-size:34px;color:#fff;line-height:1;}
+.sc-ic{position:absolute;right:12px;top:12px;font-size:20px;opacity:.06;}
+
+/* SECTION HEADER */
+.sec-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+.sec-ht{font-family:'Bebas Neue';font-size:16px;letter-spacing:3px;color:rgba(255,255,255,0.5);}
+
+/* BUTTONS */
+.btn{font-family:'Rajdhani';font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;padding:7px 14px;background:transparent;color:#fff;border:1px solid rgba(255,255,255,0.15);cursor:pointer;transition:all .2s;}
+.btn:hover{border-color:rgba(255,255,255,0.4);}
+.btn-w{background:#fff;color:#000;border-color:#fff;}.btn-w:hover{background:#ddd;}
+.btn-r{background:rgba(204,0,0,0.1);border-color:rgba(204,0,0,.2);color:#ff8888;}.btn-r:hover{background:rgba(204,0,0,.2);}
+.btn-sm{padding:4px 9px;font-size:9px;}
+.btn-g{background:rgba(255,255,255,0.08);border-color:rgba(255,255,255,0.2);}
+
+/* MEMBERS GRID */
+.members-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;}
+.mem-card{
+  background:#050505;border:1px solid rgba(255,255,255,0.06);
+  padding:18px;position:relative;transition:all .2s;
+}
+.mem-card:hover{background:#080808;border-color:rgba(255,255,255,0.12);}
+.mc-top{display:flex;align-items:flex-start;gap:14px;margin-bottom:14px;}
+.mc-av{font-size:40px;flex-shrink:0;}
+.mc-info{flex:1;}
+.mc-name{font-family:'Bebas Neue';font-size:20px;letter-spacing:2px;line-height:1;}
+.mc-nick{font-size:11px;color:var(--g);margin-top:2px;}
+.mc-rank-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;font-size:8px;font-weight:700;letter-spacing:2px;text-transform:uppercase;border:1px solid rgba(255,255,255,0.1);color:var(--lg);margin-top:5px;}
+.mc-id{font-family:'Share Tech Mono';font-size:9px;color:var(--b4);margin-top:3px;}
+.mc-qr{width:70px;height:70px;flex-shrink:0;background:#fff;padding:4px;display:flex;align-items:center;justify-content:center;}
+.mc-qr canvas,.mc-qr img{width:62px!important;height:62px!important;}
+.mc-details{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px;}
+.mc-det{background:#000;padding:6px 8px;border:1px solid rgba(255,255,255,0.04);}
+.mc-det-l{font-size:7px;letter-spacing:2px;color:var(--g);text-transform:uppercase;font-family:'Share Tech Mono';}
+.mc-det-v{font-size:11px;font-weight:700;color:#fff;margin-top:1px;}
+.mc-points{display:flex;align-items:center;justify-content:space-between;background:#000;padding:8px 10px;border:1px solid rgba(255,255,255,0.04);margin-bottom:10px;}
+.mc-pts-l{font-size:9px;letter-spacing:2px;color:var(--g);text-transform:uppercase;font-family:'Share Tech Mono';}
+.mc-pts-v{font-family:'Bebas Neue';font-size:24px;color:#fff;line-height:1;}
+.mc-pts-bar{height:2px;background:var(--b2);margin-top:3px;}
+.mc-pts-fill{height:2px;background:rgba(255,255,255,0.4);transition:width .5s;}
+.mc-tasks{margin-bottom:10px;}
+.mc-tasks-t{font-size:8px;letter-spacing:2px;color:var(--g);text-transform:uppercase;font-family:'Share Tech Mono';margin-bottom:5px;}
+.task-item{display:flex;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,0.03);font-size:11px;}
+.task-item:last-child{border:none;}
+.task-done{color:#fff;}.task-todo{color:var(--g);}
+.task-ic{font-size:10px;flex-shrink:0;}
+.mc-actions{display:flex;gap:6px;flex-wrap:wrap;}
+.mc-status{position:absolute;top:14px;right:14px;display:flex;align-items:center;gap:4px;font-size:8px;letter-spacing:2px;font-family:'Share Tech Mono';}
+.sdot{width:5px;height:5px;border-radius:50%;}.s-on{background:#fff;opacity:.7;}.s-wa{background:#f0a500;}.s-off{background:var(--red);}
+
+/* FORM */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.fg{margin-bottom:10px;}
+.fl{display:block;font-size:8px;font-weight:700;letter-spacing:3px;color:var(--g);text-transform:uppercase;margin-bottom:4px;font-family:'Share Tech Mono';}
+.fi,.fs{width:100%;background:#000;border:1px solid rgba(255,255,255,0.08);color:#fff;padding:9px 11px;font-family:'Rajdhani';font-size:13px;font-weight:600;outline:none;transition:border-color .2s;}
+.fi:focus,.fs:focus{border-color:rgba(255,255,255,0.3);}
+.fs option{background:#000;}
+textarea.fi{resize:vertical;min-height:70px;}
+
+/* TASKS EDITOR */
+.tasks-editor{background:#000;border:1px solid rgba(255,255,255,0.06);padding:12px;}
+.task-row{display:flex;align-items:center;gap:8px;margin-bottom:6px;}
+.task-row input[type=text]{flex:1;background:transparent;border:none;border-bottom:1px solid rgba(255,255,255,0.08);color:#fff;padding:4px 0;font-family:'Rajdhani';font-size:12px;outline:none;}
+.task-row input[type=checkbox]{accent-color:#fff;}
+.task-del{background:none;border:none;color:rgba(204,0,0,.4);cursor:pointer;font-size:14px;transition:color .2s;}.task-del:hover{color:var(--red);}
+.add-task-btn{font-size:9px;font-weight:700;letter-spacing:2px;padding:5px 10px;background:transparent;color:var(--g);border:1px dashed rgba(255,255,255,0.1);cursor:pointer;font-family:'Rajdhani';transition:all .2s;width:100%;margin-top:4px;}
+.add-task-btn:hover{color:#fff;border-color:rgba(255,255,255,0.3);}
+
+/* MODAL */
+.modal-ov{position:fixed;inset:0;background:rgba(0,0,0,0.96);z-index:500;display:none;align-items:center;justify-content:center;padding:16px;}
+.modal-ov.open{display:flex;}
+.modal-box{background:#080808;border:1px solid rgba(255,255,255,0.1);width:100%;max-width:640px;max-height:92vh;overflow-y:auto;}
+.modal-hd{padding:14px 18px;border-bottom:1px solid rgba(255,255,255,0.06);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:#080808;z-index:1;}
+.modal-hd h3{font-family:'Bebas Neue';font-size:18px;letter-spacing:3px;color:#fff;}
+.modal-cl{background:none;border:none;color:var(--g);font-size:18px;cursor:pointer;transition:color .2s;}.modal-cl:hover{color:#fff;}
+.modal-bd{padding:18px;}
+.modal-ft{padding:12px 18px;border-top:1px solid rgba(255,255,255,0.05);display:flex;gap:8px;justify-content:flex-end;}
+
+/* QR PRINT PAGE */
+.qr-cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;}
+.qr-card{
+  background:#050505;border:1px solid rgba(255,255,255,0.08);
+  padding:16px;text-align:center;
+}
+.qr-card-av{font-size:36px;margin-bottom:6px;}
+.qr-card-name{font-family:'Bebas Neue';font-size:18px;letter-spacing:2px;margin-bottom:2px;}
+.qr-card-rank{font-size:9px;letter-spacing:2px;color:var(--g);text-transform:uppercase;margin-bottom:10px;}
+.qr-card-qr{width:120px;height:120px;background:#fff;padding:6px;margin:0 auto 10px;display:flex;align-items:center;justify-content:center;}
+.qr-card-qr canvas,.qr-card-qr img{width:108px!important;height:108px!important;}
+.qr-card-id{font-family:'Share Tech Mono';font-size:9px;color:var(--b4);letter-spacing:2px;}
+.qr-card-url{font-size:8px;color:var(--b4);margin-top:3px;font-family:'Share Tech Mono';}
+
+/* NOTIF */
+.notif{position:fixed;top:14px;right:14px;background:#080808;border:1px solid rgba(255,255,255,0.1);border-left:2px solid rgba(255,255,255,0.4);padding:9px 14px;font-size:11px;font-weight:600;letter-spacing:1px;z-index:9999;transform:translateX(130%);transition:transform .3s;font-family:'Share Tech Mono';color:#fff;}
+.notif.show{transform:translateX(0);}
+.notif.err{border-left-color:var(--red);color:#ff8888;}
+
+/* ══ MEMBER PROFILE (PUBLIC PAGE) ══ */
+#profile-view{min-height:100vh;background:#000;display:none;}
+#profile-view.active{display:block;}
+.prof-bg{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 0%,rgba(255,255,255,0.03) 0%,transparent 60%);pointer-events:none;}
+.prof-wrap{max-width:480px;margin:0 auto;padding:30px 20px 60px;}
+
+/* Profile Header */
+.prof-header{text-align:center;padding:30px 20px;border-bottom:1px solid rgba(255,255,255,0.06);position:relative;}
+.prof-brand{font-family:'Bebas Neue';font-size:12px;letter-spacing:6px;color:var(--g);margin-bottom:20px;}
+.prof-av{font-size:80px;margin-bottom:10px;line-height:1;}
+.prof-name{font-family:'Bebas Neue';font-size:46px;letter-spacing:4px;color:#fff;line-height:1;}
+.prof-nick{font-size:13px;color:var(--g);letter-spacing:3px;margin-top:4px;margin-bottom:12px;}
+.prof-rank{display:inline-flex;align-items:center;gap:6px;padding:5px 16px;border:1px solid rgba(255,255,255,0.12);font-size:10px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:var(--lg);margin-bottom:8px;}
+.prof-id{font-family:'Share Tech Mono';font-size:10px;color:var(--b4);letter-spacing:3px;}
+.prof-status{display:flex;align-items:center;justify-content:center;gap:5px;margin-top:8px;font-size:9px;letter-spacing:2px;color:var(--g);font-family:'Share Tech Mono';}
+
+/* Profile Stats */
+.prof-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.04);margin:20px 0;}
+.pstat{background:#000;padding:14px;text-align:center;}
+.pstat-v{font-family:'Bebas Neue';font-size:28px;color:#fff;line-height:1;}
+.pstat-l{font-size:8px;letter-spacing:2px;color:var(--g);text-transform:uppercase;margin-top:2px;font-family:'Share Tech Mono';}
+
+/* Profile Points */
+.prof-points-box{background:#050505;border:1px solid rgba(255,255,255,0.06);padding:16px;margin-bottom:10px;}
+.ppb-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
+.ppb-lbl{font-size:9px;letter-spacing:3px;color:var(--g);text-transform:uppercase;font-family:'Share Tech Mono';}
+.ppb-val{font-family:'Bebas Neue';font-size:32px;color:#fff;line-height:1;}
+.ppb-bar-bg{height:3px;background:var(--b2);margin-bottom:4px;}
+.ppb-bar-fill{height:3px;background:#fff;transition:width 1s;}
+.ppb-sub{font-size:9px;color:var(--g);font-family:'Share Tech Mono';}
+
+/* Profile Details */
+.prof-section{margin-bottom:10px;}
+.prof-sec-title{font-size:8px;font-weight:700;letter-spacing:4px;color:var(--b4);text-transform:uppercase;font-family:'Share Tech Mono';padding:10px 0 6px;border-bottom:1px solid rgba(255,255,255,0.04);margin-bottom:8px;}
+.prof-details-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+.pdet{background:#050505;border:1px solid rgba(255,255,255,0.04);padding:10px 12px;}
+.pdet-l{font-size:7px;letter-spacing:2px;color:var(--g);text-transform:uppercase;font-family:'Share Tech Mono';}
+.pdet-v{font-size:13px;font-weight:700;color:#fff;margin-top:2px;}
+
+/* Tasks */
+.prof-tasks{background:#050505;border:1px solid rgba(255,255,255,0.06);}
+.ptask{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid rgba(255,255,255,0.03);}
+.ptask:last-child{border:none;}
+.ptask-ic{font-size:14px;flex-shrink:0;}
+.ptask-name{font-size:12px;font-weight:600;}
+.ptask-done{color:#fff;}.ptask-todo{color:var(--g);text-decoration:line-through;text-decoration-color:rgba(255,255,255,0.1);}
+
+/* Motto */
+.prof-motto{background:#050505;border:1px solid rgba(255,255,255,0.06);border-left:2px solid rgba(255,255,255,0.2);padding:14px 16px;margin-bottom:10px;font-family:'Share Tech Mono';font-size:12px;color:rgba(255,255,255,0.4);line-height:1.8;}
+.prof-motto::before{content:'> ';color:var(--b3);}
+
+/* Footer */
+.prof-foot{text-align:center;padding:20px;border-top:1px solid rgba(255,255,255,0.04);margin-top:20px;}
+.pf-brand{font-family:'Bebas Neue';font-size:14px;letter-spacing:5px;color:var(--g);}
+.pf-sub{font-size:8px;letter-spacing:3px;color:var(--b3);margin-top:4px;font-family:'Share Tech Mono';}
+
+/* Joined badge */
+.prof-joined{display:inline-flex;align-items:center;gap:5px;font-size:9px;letter-spacing:2px;color:var(--g);font-family:'Share Tech Mono';padding:4px 10px;border:1px solid rgba(255,255,255,0.06);}
+
+@media(max-width:600px){
+  .stats-row{grid-template-columns:1fr 1fr;}
+  .members-grid{grid-template-columns:1fr;}
+  .qr-cards-grid{grid-template-columns:1fr 1fr;}
+  .form-grid{grid-template-columns:1fr;}
+  .dn-tabs{gap:2px;}
+  .dn-tab{padding:5px 8px;font-size:9px;}
+}
+</style>
+</head>
+<body>
+
+<!-- NOTIF -->
+<div class="notif" id="notif"></div>
+
+<!-- ══ PASSWORD ══ -->
+<div id="pass-view" class="view active">
+  <div class="pass-box">
+    <div class="pass-skull">☠</div>
+    <div class="pass-title">SHADOWBORN</div>
+    <div class="pass-sub">> QR ID SYSTEM · KING ACCESS_</div>
+    <input type="password" class="pass-input" id="pass-input" placeholder="••••••••••••" onkeydown="if(event.key==='Enter')checkPass()"/>
+    <div class="pass-err" id="pass-err">⚠ WRONG PASSWORD — ACCESS DENIED</div>
+    <button class="pass-btn" onclick="checkPass()">ENTER DASHBOARD</button>
+  </div>
+</div>
+
+<!-- ══ DASHBOARD ══ -->
+<div id="dash-view" class="view">
+  <nav class="dash-nav">
+    <div class="dn-brand">SHADOW<span>BORN</span> <span style="font-size:11px;color:var(--b4)">QR SYSTEM</span></div>
+    <div class="dn-tabs">
+      <button class="dn-tab on" onclick="dTab('members',this)">👥 Members</button>
+      <button class="dn-tab" onclick="dTab('qrcards',this)">📱 QR Cards</button>
+    </div>
+    <div class="dn-right">
+      <div class="dn-id">SB-001 · SAHIL · KING</div>
+      <button class="dn-logout" onclick="logout()">Logout</button>
+    </div>
+  </nav>
+  <div class="dash-body">
+
+    <!-- STATS -->
+    <div class="stats-row">
+      <div class="stat-card" style="--sc:rgba(255,255,255,0.25)"><div class="sc-ic">👥</div><div class="sc-lbl">Total Members</div><div class="sc-val" id="st-total">0</div></div>
+      <div class="stat-card" style="--sc:rgba(255,255,255,0.15)"><div class="sc-ic">✅</div><div class="sc-lbl">Active</div><div class="sc-val" id="st-active">0</div></div>
+      <div class="stat-card" style="--sc:rgba(240,165,0,0.4)"><div class="sc-ic">⚠</div><div class="sc-lbl">Warning</div><div class="sc-val" id="st-warn">0</div></div>
+      <div class="stat-card" style="--sc:rgba(204,0,0,0.4)"><div class="sc-ic">💀</div><div class="sc-lbl">Banned</div><div class="sc-val" id="st-ban">0</div></div>
+    </div>
+
+    <!-- MEMBERS TAB -->
+    <div class="dpg active" id="dpg-members">
+      <div class="sec-hd">
+        <div class="sec-ht">ALL MEMBERS</div>
+        <button class="btn btn-w" onclick="openAddMember()">+ NEW MEMBER</button>
+      </div>
+      <div class="members-grid" id="members-grid"></div>
+    </div>
+
+    <!-- QR CARDS TAB -->
+    <div class="dpg" id="dpg-qrcards">
+      <div class="sec-hd">
+        <div class="sec-ht">QR ID CARDS</div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-g" onclick="window.print()">🖨 Print All</button>
+        </div>
+      </div>
+      <p style="font-size:11px;color:var(--g);margin-bottom:16px;font-family:'Share Tech Mono'"> > QR scan karo — member ka profile khulega. Print karke ID card banao.</p>
+      <div class="qr-cards-grid" id="qr-cards-grid"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══ MEMBER PROFILE (PUBLIC) ══ -->
+<div id="profile-view">
+  <div class="prof-bg"></div>
+  <div class="prof-wrap">
+    <div class="prof-header">
+      <div class="prof-brand">☠ SHADOWBORN</div>
+      <div class="prof-av" id="p-av">👤</div>
+      <div class="prof-name" id="p-name">MEMBER</div>
+      <div class="prof-nick" id="p-nick">"Shadow"</div>
+      <div class="prof-rank" id="p-rank">🌘 Faded</div><br>
+      <div class="prof-id" id="p-id">SB-000</div>
+      <div class="prof-status"><span class="sdot s-on" id="p-sdot"></span><span id="p-status">Active</span></div>
+      <br><div class="prof-joined" id="p-joined">📅 Joined: —</div>
+    </div>
+
+    <div class="prof-stats">
+      <div class="pstat"><div class="pstat-v" id="p-points">0</div><div class="pstat-l">Points</div></div>
+      <div class="pstat"><div class="pstat-v" id="p-strikes">0</div><div class="pstat-l">Strikes</div></div>
+      <div class="pstat"><div class="pstat-v" id="p-tasks-done">0</div><div class="pstat-l">Tasks Done</div></div>
+    </div>
+
+    <div class="prof-points-box">
+      <div class="ppb-top"><div class="ppb-lbl">Loyalty Points</div><div class="ppb-val" id="p-pts2">0</div></div>
+      <div class="ppb-bar-bg"><div class="ppb-bar-fill" id="p-pts-bar" style="width:0%"></div></div>
+      <div class="ppb-sub" id="p-pts-sub">0 / 1000 points</div>
+    </div>
+
+    <div class="prof-section">
+      <div class="prof-sec-title">// DETAILS</div>
+      <div class="prof-details-grid">
+        <div class="pdet"><div class="pdet-l">City</div><div class="pdet-v" id="p-city">—</div></div>
+        <div class="pdet"><div class="pdet-l">Department</div><div class="pdet-v" id="p-dept">—</div></div>
+        <div class="pdet"><div class="pdet-l">Invited By</div><div class="pdet-v" id="p-inv">—</div></div>
+        <div class="pdet"><div class="pdet-l">Instagram</div><div class="pdet-v" id="p-ig">—</div></div>
+      </div>
+    </div>
+
+    <div class="prof-section" id="p-motto-sec">
+      <div class="prof-sec-title">// PERSONAL MOTTO</div>
+      <div class="prof-motto" id="p-motto">Darkness is my strength.</div>
+    </div>
+
+    <div class="prof-section" id="p-tasks-sec">
+      <div class="prof-sec-title">// ASSIGNED TASKS</div>
+      <div class="prof-tasks" id="p-tasks-list"></div>
+    </div>
+
+    <div class="prof-section" id="p-achieve-sec">
+      <div class="prof-sec-title">// ACHIEVEMENTS</div>
+      <div class="prof-details-grid" id="p-achievements"></div>
+    </div>
+
+    <div class="prof-foot">
+      <div class="pf-brand">SHADOWBORN</div>
+      <div class="pf-sub">Born from the shadows, living in unity.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ADD/EDIT MEMBER MODAL -->
+<div class="modal-ov" id="modal-member">
+<div class="modal-box">
+  <div class="modal-hd">
+    <h3 id="modal-title">ADD MEMBER</h3>
+    <button class="modal-cl" onclick="closeModal()">✕</button>
+  </div>
+  <div class="modal-bd">
+    <div class="form-grid">
+      <div class="fg"><label class="fl">Full Name *</label><input type="text" class="fi" id="f-name" placeholder="Rahul Sharma"/></div>
+      <div class="fg"><label class="fl">Nickname *</label><input type="text" class="fi" id="f-nick" placeholder="The Ghost"/></div>
+    </div>
+    <div class="form-grid">
+      <div class="fg"><label class="fl">Member ID *</label><input type="text" class="fi" id="f-id" placeholder="SB-301"/></div>
+      <div class="fg"><label class="fl">Avatar Emoji</label><input type="text" class="fi" id="f-av" placeholder="👤" maxlength="4"/></div>
+    </div>
+    <div class="form-grid">
+      <div class="fg"><label class="fl">Rank</label><select class="fs" id="f-rank">
+        <option value="👑 Shadow King">👑 Shadow King</option>
+        <option value="⚔ Enforcer">⚔ Enforcer</option>
+        <option value="🐺 Architect">🐺 Architect</option>
+        <option value="🔥 Connector">🔥 Connector</option>
+        <option value="🌘 Guardian">🌘 Guardian</option>
+        <option value="🌘 Faded" selected>🌘 Faded</option>
+      </select></div>
+      <div class="fg"><label class="fl">Department</label><input type="text" class="fi" id="f-dept" placeholder="Rules & Discipline"/></div>
+    </div>
+    <div class="form-grid">
+      <div class="fg"><label class="fl">City</label><input type="text" class="fi" id="f-city" placeholder="Mumbai"/></div>
+      <div class="fg"><label class="fl">Joined Date</label><input type="text" class="fi" id="f-joined" placeholder="Jan 2026"/></div>
+    </div>
+    <div class="form-grid">
+      <div class="fg"><label class="fl">Instagram</label><input type="text" class="fi" id="f-ig" placeholder="@username"/></div>
+      <div class="fg"><label class="fl">Invited By</label><input type="text" class="fi" id="f-inv" placeholder="Sahil"/></div>
+    </div>
+    <div class="form-grid">
+      <div class="fg"><label class="fl">Loyalty Points</label><input type="number" class="fi" id="f-points" placeholder="0" min="0" max="1000"/></div>
+      <div class="fg"><label class="fl">Strikes (0-3)</label><input type="number" class="fi" id="f-strikes" placeholder="0" min="0" max="3"/></div>
+    </div>
+    <div class="fg"><label class="fl">Status</label><select class="fs" id="f-status">
+      <option value="active">✅ Active</option>
+      <option value="warning">⚠ Warning</option>
+      <option value="banned">💀 Banned</option>
+    </select></div>
+    <div class="fg"><label class="fl">Personal Motto</label><input type="text" class="fi" id="f-motto" placeholder="Darkness is my strength..."/></div>
+    <div class="fg"><label class="fl">About / Bio</label><textarea class="fi" id="f-bio" placeholder="Member ke baare mein..."></textarea></div>
+
+    <!-- TASKS -->
+    <div class="fg">
+      <label class="fl">Assigned Tasks</label>
+      <div class="tasks-editor" id="tasks-editor"></div>
+      <button class="add-task-btn" onclick="addTaskField()">+ Add Task</button>
+    </div>
+
+    <!-- ACHIEVEMENTS -->
+    <div class="fg">
+      <label class="fl">Achievements (comma separated)</label>
+      <input type="text" class="fi" id="f-achieve" placeholder="First Ride, Event Organizer, Top Recruiter"/>
+    </div>
+
+    <input type="hidden" id="f-edit-id"/>
+  </div>
+  <div class="modal-ft">
+    <button class="btn" onclick="closeModal()">Cancel</button>
+    <button class="btn btn-w" onclick="saveMember()">Save Member</button>
+  </div>
+</div>
+</div>
+
+<script>
+// ══════════════════════════════
+// DATA
+// ══════════════════════════════
+const PASS = 'shadowking001';
+let members = [
+  {
+    id:'SB-001',name:'Sahil',nick:'The Blade',av:'⚔',
+    rank:'👑 Shadow King',dept:'Full Control',city:'Mumbai',
+    joined:'Jan 2026',ig:'@sahil_sb',inv:'Founder',
+    points:1000,strikes:0,status:'active',
+    motto:'Rules are my weapon. Brotherhood is my strength.',
+    bio:'ShadowBorn ka founder aur Shadow King. Sab kuch meri zimmedari hai.',
+    tasks:[{name:'Lead the brotherhood',done:true},{name:'Set monthly goals',done:true},{name:'Review all members',done:false}],
+    achievements:['Founder','Shadow King','Brotherhood Leader']
+  },
+  {
+    id:'SB-002',name:'Davil',nick:'Shadow Eye',av:'👁',
+    rank:'⚔ Enforcer',dept:'Rules & Discipline',city:'Delhi',
+    joined:'Jan 2026',ig:'@davil_sb',inv:'Sahil',
+    points:750,strikes:0,status:'active',
+    motto:'Born from shadows, living by the code.',
+    bio:'ShadowBorn ka Enforcer. Rules sab ke liye enforce karta hoon.',
+    tasks:[{name:'Monitor rule violations',done:true},{name:'Weekly discipline report',done:false}],
+    achievements:['Right Hand','Enforcer Elite']
+  },
+  {
+    id:'SB-101',name:'Arjun',nick:'The Wolf',av:'🐺',
+    rank:'🐺 Architect',dept:'Content & Social Media',city:'Pune',
+    joined:'Feb 2026',ig:'@arjun_wolf',inv:'Sahil',
+    points:600,strikes:0,status:'active',
+    motto:'Create or be forgotten.',
+    bio:'ShadowBorn ki online identity ka guardian.',
+    tasks:[{name:'Instagram reels (weekly)',done:true},{name:'Website maintenance',done:true},{name:'YouTube strategy',done:false}],
+    achievements:['Content Creator','Digital Warrior']
+  },
+  {
+    id:'SB-201',name:'Karan',nick:'Smoke',av:'🔥',
+    rank:'🔥 Connector',dept:'Events & Real Life',city:'Jaipur',
+    joined:'Feb 2026',ig:'@karan_sm',inv:'Davil',
+    points:400,strikes:1,status:'warning',
+    motto:'Together we rise, divided we fall.',
+    bio:'Events organize karta hoon aur real life mein brotherhood represent karta hoon.',
+    tasks:[{name:'Organize monthly meetup',done:false},{name:'Night ride plan',done:true}],
+    achievements:['Event Master']
+  },
+  {
+    id:'SB-301',name:'Rohan',nick:'Rookie',av:'🌘',
+    rank:'🌘 Guardian',dept:'Recruitment & Growth',city:'Bangalore',
+    joined:'Mar 2026',ig:'@rohan_rk',inv:'Arjun',
+    points:150,strikes:0,status:'active',
+    motto:'I will prove myself in the shadows.',
+    bio:'Naya member hoon par loyal hoon 100%.',
+    tasks:[{name:'Complete 1 month trial',done:false},{name:'Refer 1 new member',done:false}],
+    achievements:[]
+  },
+];
+
+// ══════════════════════════════
+// ROUTING — QR SCAN HANDLER
+// ══════════════════════════════
+function getBaseUrl(){
+  return window.location.href.split('?')[0].split('#')[0];
+}
+function getMemberUrl(id){
+  return getBaseUrl() + '?member=' + id;
+}
+
+function checkRoute(){
+  const params = new URLSearchParams(window.location.search);
+  const memberId = params.get('member');
+  if(memberId){
+    const m = members.find(x=>x.id===memberId);
+    if(m){showProfile(m);return;}
+  }
+  // Show password page
+  show('pass-view');
+}
+
+// ══════════════════════════════
+// VIEWS
+// ══════════════════════════════
+function show(id){
+  document.querySelectorAll('.view,[id$="-view"]').forEach(v=>{
+    v.style.display='none';
+    v.classList.remove('active');
+  });
+  const el=document.getElementById(id);
+  if(el){el.style.display='';el.classList.add('active');}
+}
+
+function showProfile(m){
+  document.getElementById('pass-view').style.display='none';
+  document.getElementById('dash-view').style.display='none';
+  const pv = document.getElementById('profile-view');
+  pv.style.display='block';
+
+  // Fill profile
+  document.getElementById('p-av').textContent=m.av||'👤';
+  document.getElementById('p-name').textContent=m.name.toUpperCase();
+  document.getElementById('p-nick').textContent='"'+m.nick+'"';
+  document.getElementById('p-rank').textContent=m.rank;
+  document.getElementById('p-id').textContent=m.id;
+  document.getElementById('p-joined').textContent='📅 Joined: '+m.joined;
+
+  // Status
+  const smap={active:'s-on',warning:'s-wa',banned:'s-off'};
+  document.getElementById('p-sdot').className='sdot '+(smap[m.status]||'s-on');
+  document.getElementById('p-status').textContent=m.status.charAt(0).toUpperCase()+m.status.slice(1);
+
+  // Stats
+  document.getElementById('p-points').textContent=m.points||0;
+  document.getElementById('p-strikes').textContent=m.strikes||0;
+  const done=(m.tasks||[]).filter(t=>t.done).length;
+  document.getElementById('p-tasks-done').textContent=done;
+
+  // Points bar
+  const pts=m.points||0;
+  document.getElementById('p-pts2').textContent=pts;
+  document.getElementById('p-pts-bar').style.width=Math.min(pts/10,100)+'%';
+  document.getElementById('p-pts-sub').textContent=pts+' / 1000 points';
+
+  // Details
+  document.getElementById('p-city').textContent=m.city||'—';
+  document.getElementById('p-dept').textContent=m.dept||'—';
+  document.getElementById('p-inv').textContent=m.inv||'—';
+  document.getElementById('p-ig').textContent=m.ig||'—';
+
+  // Motto
+  document.getElementById('p-motto').textContent=m.motto||'ShadowBorn forever.';
+
+  // Tasks
+  const tasks=m.tasks||[];
+  if(tasks.length){
+    document.getElementById('p-tasks-list').innerHTML=tasks.map(t=>`
+      <div class="ptask">
+        <span class="ptask-ic">${t.done?'✅':'⬜'}</span>
+        <span class="ptask-name ${t.done?'ptask-done':'ptask-todo'}">${t.name}</span>
+      </div>`).join('');
+    document.getElementById('p-tasks-sec').style.display='';
+  } else {
+    document.getElementById('p-tasks-sec').style.display='none';
+  }
+
+  // Achievements
+  const ach=m.achievements||[];
+  if(ach.length){
+    document.getElementById('p-achievements').innerHTML=ach.map(a=>`
+      <div class="pdet"><div class="pdet-l">🏆</div><div class="pdet-v">${a}</div></div>`).join('');
+    document.getElementById('p-achieve-sec').style.display='';
+  } else {
+    document.getElementById('p-achieve-sec').style.display='none';
+  }
+}
+
+// ══════════════════════════════
+// PASSWORD
+// ══════════════════════════════
+function checkPass(){
+  const v=document.getElementById('pass-input').value;
+  if(v===PASS){
+    document.getElementById('pass-view').style.display='none';
+    document.getElementById('dash-view').style.display='block';
+    document.getElementById('pass-input').value='';
+    document.getElementById('pass-err').style.display='none';
+    renderDash();
+  } else {
+    document.getElementById('pass-err').style.display='block';
+    document.getElementById('pass-input').value='';
+    document.getElementById('pass-input').focus();
+  }
+}
+document.getElementById('pass-input').addEventListener('keydown',e=>{if(e.key==='Enter')checkPass();});
+
+function logout(){
+  document.getElementById('dash-view').style.display='none';
+  document.getElementById('pass-view').style.display='flex';
+}
+
+// ══════════════════════════════
+// DASHBOARD
+// ══════════════════════════════
+function dTab(id,el){
+  document.querySelectorAll('.dpg').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.dn-tab').forEach(t=>t.classList.remove('on'));
+  document.getElementById('dpg-'+id).classList.add('active');
+  el.classList.add('on');
+  if(id==='qrcards')renderQRCards();
+}
+
+function renderDash(){
+  renderStats();
+  renderMembersGrid();
+}
+
+function renderStats(){
+  document.getElementById('st-total').textContent=members.length;
+  document.getElementById('st-active').textContent=members.filter(m=>m.status==='active').length;
+  document.getElementById('st-warn').textContent=members.filter(m=>m.status==='warning').length;
+  document.getElementById('st-ban').textContent=members.filter(m=>m.status==='banned').length;
+}
+
+function renderMembersGrid(){
+  const grid=document.getElementById('members-grid');
+  grid.innerHTML=members.map(m=>`
+    <div class="mem-card">
+      <div class="mc-status">
+        <span class="sdot ${m.status==='active'?'s-on':m.status==='warning'?'s-wa':'s-off'}"></span>
+        <span style="font-size:8px;letter-spacing:2px;color:var(--g);font-family:'Share Tech Mono'">${m.status}</span>
+      </div>
+      <div class="mc-top">
+        <div>
+          <div class="mc-av">${m.av||'👤'}</div>
+        </div>
+        <div style="flex:1">
+          <div class="mc-name">${m.name}</div>
+          <div class="mc-nick">"${m.nick}"</div>
+          <div class="mc-rank-badge">${m.rank}</div>
+          <div class="mc-id">${m.id}</div>
+        </div>
+        <div class="mc-qr" id="qr-mini-${m.id}"></div>
+      </div>
+      <div class="mc-details">
+        <div class="mc-det"><div class="mc-det-l">City</div><div class="mc-det-v">${m.city||'—'}</div></div>
+        <div class="mc-det"><div class="mc-det-l">Dept</div><div class="mc-det-v">${m.dept||'—'}</div></div>
+        <div class="mc-det"><div class="mc-det-l">Invited By</div><div class="mc-det-v">${m.inv||'—'}</div></div>
+        <div class="mc-det"><div class="mc-det-l">Joined</div><div class="mc-det-v">${m.joined||'—'}</div></div>
+      </div>
+      <div class="mc-points">
+        <div>
+          <div class="mc-pts-l">Loyalty Points</div>
+          <div class="mc-pts-bar" style="width:80px"><div class="mc-pts-fill" style="width:${Math.min((m.points||0)/10,100)}%"></div></div>
+        </div>
+        <div class="mc-pts-v">${m.points||0}</div>
+      </div>
+      ${(m.tasks||[]).length?`
+      <div class="mc-tasks">
+        <div class="mc-tasks-t">Tasks (${(m.tasks||[]).filter(t=>t.done).length}/${(m.tasks||[]).length} done)</div>
+        ${(m.tasks||[]).slice(0,3).map(t=>`<div class="task-item"><span class="task-ic">${t.done?'✅':'⬜'}</span><span class="${t.done?'task-done':'task-todo'}">${t.name}</span></div>`).join('')}
+      </div>`:''}
+      <div class="mc-actions">
+        <button class="btn btn-sm btn-g" onclick="openEditMember('${m.id}')">✏ Edit</button>
+        <button class="btn btn-sm" onclick="addPoints('${m.id}')">+🏆 Points</button>
+        <button class="btn btn-sm" onclick="viewProfile('${m.id}')">👁 Profile</button>
+        <button class="btn btn-sm btn-r" onclick="deleteMember('${m.id}')">🗑</button>
+      </div>
+    </div>`).join('');
+
+  // Generate mini QR codes
+  setTimeout(()=>{
+    members.forEach(m=>{
+      const el=document.getElementById('qr-mini-'+m.id);
+      if(el&&!el.hasChildNodes()){
+        try{
+          new QRCode(el,{text:getMemberUrl(m.id),width:62,height:62,colorDark:'#000',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});
+        }catch(e){}
+      }
+    });
+  },100);
+}
+
+function renderQRCards(){
+  const grid=document.getElementById('qr-cards-grid');
+  grid.innerHTML=members.map(m=>`
+    <div class="qr-card">
+      <div class="qr-card-av">${m.av||'👤'}</div>
+      <div class="qr-card-name">${m.name.toUpperCase()}</div>
+      <div class="qr-card-rank">${m.rank}</div>
+      <div class="qr-card-qr" id="qr-big-${m.id}"></div>
+      <div class="qr-card-id">${m.id}</div>
+      <div class="qr-card-url">shadowborn.id/${m.id}</div>
+      <div style="display:flex;gap:6px;justify-content:center;margin-top:10px">
+        <button class="btn btn-sm btn-g" onclick="copyLink('${m.id}')">🔗 Link</button>
+        <button class="btn btn-sm" onclick="viewProfile('${m.id}')">👁 View</button>
+      </div>
+    </div>`).join('');
+
+  setTimeout(()=>{
+    members.forEach(m=>{
+      const el=document.getElementById('qr-big-'+m.id);
+      if(el&&!el.hasChildNodes()){
+        try{
+          new QRCode(el,{text:getMemberUrl(m.id),width:108,height:108,colorDark:'#000',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});
+        }catch(e){}
+      }
+    });
+  },100);
+}
+
+// ══════════════════════════════
+// MEMBER ACTIONS
+// ══════════════════════════════
+let editingId=null;
+let tempTasks=[];
+
+function openAddMember(){
+  editingId=null;
+  tempTasks=[];
+  document.getElementById('modal-title').textContent='ADD MEMBER';
+  document.getElementById('f-edit-id').value='';
+  ['f-name','f-nick','f-id','f-av','f-dept','f-city','f-joined','f-ig','f-inv','f-motto','f-bio','f-achieve'].forEach(id=>{
+    document.getElementById(id).value='';
+  });
+  document.getElementById('f-points').value='0';
+  document.getElementById('f-strikes').value='0';
+  document.getElementById('f-rank').value='🌘 Faded';
+  document.getElementById('f-status').value='active';
+  renderTasksEditor();
+  document.getElementById('modal-member').classList.add('open');
+}
+
+function openEditMember(id){
+  const m=members.find(x=>x.id===id);if(!m)return;
+  editingId=id;
+  tempTasks=JSON.parse(JSON.stringify(m.tasks||[]));
+  document.getElementById('modal-title').textContent='EDIT MEMBER';
+  document.getElementById('f-name').value=m.name;
+  document.getElementById('f-nick').value=m.nick;
+  document.getElementById('f-id').value=m.id;
+  document.getElementById('f-av').value=m.av||'👤';
+  document.getElementById('f-rank').value=m.rank;
+  document.getElementById('f-dept').value=m.dept||'';
+  document.getElementById('f-city').value=m.city||'';
+  document.getElementById('f-joined').value=m.joined||'';
+  document.getElementById('f-ig').value=m.ig||'';
+  document.getElementById('f-inv').value=m.inv||'';
+  document.getElementById('f-points').value=m.points||0;
+  document.getElementById('f-strikes').value=m.strikes||0;
+  document.getElementById('f-status').value=m.status||'active';
+  document.getElementById('f-motto').value=m.motto||'';
+  document.getElementById('f-bio').value=m.bio||'';
+  document.getElementById('f-achieve').value=(m.achievements||[]).join(', ');
+  renderTasksEditor();
+  document.getElementById('modal-member').classList.add('open');
+}
+
+function closeModal(){document.getElementById('modal-member').classList.remove('open');}
+
+function saveMember(){
+  const name=document.getElementById('f-name').value.trim();
+  const id=document.getElementById('f-id').value.trim();
+  if(!name||!id){notif('Name aur ID zaroori hai!','err');return;}
+
+  // Check duplicate ID (only for new members)
+  if(!editingId && members.find(x=>x.id===id)){
+    notif('ID already exists!','err');return;
+  }
+
+  const ach=document.getElementById('f-achieve').value.split(',').map(s=>s.trim()).filter(Boolean);
+
+  const data={
+    id,name,
+    nick:document.getElementById('f-nick').value||'Shadow',
+    av:document.getElementById('f-av').value||'👤',
+    rank:document.getElementById('f-rank').value,
+    dept:document.getElementById('f-dept').value||'General',
+    city:document.getElementById('f-city').value||'N/A',
+    joined:document.getElementById('f-joined').value||'2026',
+    ig:document.getElementById('f-ig').value||'N/A',
+    inv:document.getElementById('f-inv').value||'Sahil',
+    points:parseInt(document.getElementById('f-points').value)||0,
+    strikes:parseInt(document.getElementById('f-strikes').value)||0,
+    status:document.getElementById('f-status').value,
+    motto:document.getElementById('f-motto').value||'ShadowBorn forever.',
+    bio:document.getElementById('f-bio').value||'',
+    tasks:JSON.parse(JSON.stringify(tempTasks)),
+    achievements:ach,
+  };
+
+  if(editingId){
+    const idx=members.findIndex(x=>x.id===editingId);
+    if(idx>=0)members[idx]=data;
+    notif('✓ '+name+' updated!');
+  } else {
+    members.push(data);
+    notif('✓ '+name+' added!');
+  }
+
+  closeModal();
+  renderDash();
+}
+
+function deleteMember(id){
+  const m=members.find(x=>x.id===id);
+  if(m?.rank==='👑 Shadow King'){notif('Shadow King ko delete nahi!','err');return;}
+  if(confirm('Delete '+m?.name+'?')){
+    members=members.filter(x=>x.id!==id);
+    renderDash();notif('🗑 Member removed.');
+  }
+}
+
+function addPoints(id){
+  const pts=parseInt(prompt('Kitne points add kare?','50'));
+  if(isNaN(pts)||pts<=0)return;
+  const m=members.find(x=>x.id===id);
+  if(m){m.points=(m.points||0)+pts;renderDash();notif('✓ +'+pts+' points — '+m.name);}
+}
+
+function viewProfile(id){
+  const m=members.find(x=>x.id===id);
+  if(m){
+    document.getElementById('dash-view').style.display='none';
+    showProfile(m);
+    window.history.pushState({},'',getMemberUrl(id));
+  }
+}
+
+function copyLink(id){
+  const url=getMemberUrl(id);
+  navigator.clipboard.writeText(url).then(()=>notif('🔗 Link copied!')).catch(()=>{
+    prompt('Link:',url);
+  });
+}
+
+// ══════════════════════════════
+// TASKS EDITOR
+// ══════════════════════════════
+function renderTasksEditor(){
+  const ed=document.getElementById('tasks-editor');
+  ed.innerHTML=tempTasks.map((t,i)=>`
+    <div class="task-row">
+      <input type="checkbox" ${t.done?'checked':''} onchange="tempTasks[${i}].done=this.checked"/>
+      <input type="text" value="${t.name}" oninput="tempTasks[${i}].name=this.value" placeholder="Task naam..."/>
+      <button class="task-del" onclick="removeTask(${i})">×</button>
+    </div>`).join('')||'<div style="font-size:10px;color:var(--g);padding:6px;font-family:Share Tech Mono">No tasks yet</div>';
+}
+
+function addTaskField(){
+  tempTasks.push({name:'',done:false});
+  renderTasksEditor();
+  // Focus last input
+  const inputs=document.getElementById('tasks-editor').querySelectorAll('input[type=text]');
+  if(inputs.length)inputs[inputs.length-1].focus();
+}
+
+function removeTask(i){
+  tempTasks.splice(i,1);
+  renderTasksEditor();
+}
+
+// ══════════════════════════════
+// UTILS
+// ══════════════════════════════
+function notif(msg,type='ok'){
+  const n=document.getElementById('notif');
+  n.textContent=msg;
+  n.className='notif'+(type==='err'?' err':'');
+  n.classList.add('show');
+  setTimeout(()=>n.classList.remove('show'),2800);
+}
+
+// Close modal on outside click
+document.getElementById('modal-member').addEventListener('click',e=>{
+  if(e.target===document.getElementById('modal-member'))closeModal();
+});
+
+// ══════════════════════════════
+// INIT
+// ══════════════════════════════
+checkRoute();
+</script>
+</body>
+</html>
